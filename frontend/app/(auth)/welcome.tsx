@@ -8,78 +8,92 @@ import {
   TouchableOpacity,
   SafeAreaView,
   StatusBar,
+  Image,
+  ImageSourcePropType,
 } from 'react-native';
 import { useRouter } from 'expo-router';
-import { Ionicons } from '@expo/vector-icons';
 import Animated, {
   FadeInDown,
+  FadeInUp,
   useAnimatedStyle,
   interpolate,
   Extrapolate,
   useSharedValue,
+  SharedValue,
 } from 'react-native-reanimated';
 
 const { width: SCREEN_WIDTH, height: SCREEN_HEIGHT } = Dimensions.get('window');
 
-const slides = [
+type Slide = {
+  id: string;
+  illustration: ImageSourcePropType;
+  title: string;
+  description: string;
+  color: string;
+  gradient: [string, string];
+};
+
+const slides: Slide[] = [
   {
     id: '1',
-    icon: 'search',
-    title: 'Discover Local Gems',
-    description: 'Find top-rated local service providers in your area with just a few taps.',
+    illustration: require('../../assets/images/map.png'),
+    title: 'Find Shops Nearby',
+    description: 'Enable your location to instantly spot available buisnesses and personal services right in your neighborhood.',
     color: '#3B82F6',
+    gradient: ['#3B82F6', '#2563EB'],
   },
   {
     id: '2',
-    icon: 'calendar',
-    title: 'Book with Confidence',
-    description: 'Connect with verified professionals and book appointments instantly and securely.',
+    illustration: require('../../assets/images/services.png'),
+    title: 'Expert Help at Your Doorstep',
+    description: 'From home repairs to beauty treatments, book the skilled help you need to come directly to you.',
     color: '#10B981',
+    gradient: ['#10B981', '#059669'],
   },
   {
     id: '3',
-    icon: 'people',
-    title: 'Support Your Community',
-    description: 'Help your community thrive by choosing and supporting local businesses.',
+    illustration:
+     require('../../assets/images/verified.png'),
+    title: 'Verified & Trusted Pros',
+    description: 'Browse profiles, read real reviews, and hire background-checked providers with total confidence.',
     color: '#8B5CF6',
+    gradient: ['#8B5CF6', '#7C3AED'],
   },
 ];
 
-// New component for the slide item
+// Enhanced slide item with image
 const SlideItem = ({ item }: { item: (typeof slides)[0] }) => {
   return (
     <View style={styles.slide}>
-      <Animated.View
-        entering={FadeInDown.duration(600).springify()}
-        style={[styles.iconContainer, { backgroundColor: `${item.color}20` }]}
-      >
-        <Ionicons name={item.icon as any} size={80} color={item.color} />
+      <Animated.View entering={FadeInUp.duration(800).springify()} style={styles.illustrationContainer}>
+        <View style={[styles.imageWrapper, { borderColor: item.color }]}>
+          <Image source={item.illustration} style={styles.illustration} resizeMode="stretch" />
+          {/* Decorative elements */}
+          <View style={[styles.decorCircle, styles.decorCircle1, { backgroundColor: `${item.color}30` }]} />
+          <View style={[styles.decorCircle, styles.decorCircle2, { backgroundColor: `${item.color}20` }]} />
+        </View>
       </Animated.View>
-      <Animated.Text entering={FadeInDown.delay(200).duration(600)} style={styles.title}>
-        {item.title}
-      </Animated.Text>
-      <Animated.Text entering={FadeInDown.delay(400).duration(600)} style={styles.description}>
-        {item.description}
-      </Animated.Text>
+
+      <Animated.View 
+        entering={FadeInDown.delay(200).duration(600)} 
+        style={styles.textContainer}
+      >
+        <Text style={styles.title}>{item.title}</Text>
+        <Text style={styles.description}>{item.description}</Text>
+      </Animated.View>
     </View>
   );
 };
 
-// New component for pagination
-const Pagination = ({
-  data,
-  scrollX,
-}: {
-  data: any[];
-  scrollX: Animated.SharedValue<number>;
-}) => {
+// Enhanced pagination with modern design
+const Pagination = ({ data, scrollX }: { data: any[]; scrollX: SharedValue<number> }) => {
   return (
     <View style={styles.pagination}>
       {data.map((_, i) => {
         const inputRange = [(i - 1) * SCREEN_WIDTH, i * SCREEN_WIDTH, (i + 1) * SCREEN_WIDTH];
         const animatedStyle = useAnimatedStyle(() => {
-          const dotWidth = interpolate(scrollX.value, inputRange, [10, 30, 10], Extrapolate.CLAMP);
-          const opacity = interpolate(scrollX.value, inputRange, [0.3, 1, 0.3], Extrapolate.CLAMP);
+          const dotWidth = interpolate(scrollX.value, inputRange, [8, 32, 8], Extrapolate.CLAMP);
+          const opacity = interpolate(scrollX.value, inputRange, [0.4, 1, 0.4], Extrapolate.CLAMP);
           return {
             width: dotWidth,
             opacity,
@@ -126,10 +140,15 @@ export default function WelcomeScreen() {
 
   return (
     <SafeAreaView style={styles.container}>
-      <StatusBar barStyle="dark-content" />
-      <TouchableOpacity style={styles.skipButton} onPress={handleSkip}>
-        <Text style={styles.skipText}>Skip</Text>
-      </TouchableOpacity>
+      <StatusBar barStyle="dark-content" backgroundColor="#FFFFFF" />
+      
+      {/* Header with Skip button */}
+      <View style={styles.header}>
+        <Text style={styles.logoText}>LocalPro</Text>
+        <TouchableOpacity style={styles.skipButton} onPress={handleSkip}>
+          <Text style={styles.skipText}>Skip</Text>
+        </TouchableOpacity>
+      </View>
 
       <FlatList
         ref={flatListRef}
@@ -148,16 +167,33 @@ export default function WelcomeScreen() {
       <View style={styles.footer}>
         <Pagination data={slides} scrollX={scrollX} />
 
-        <TouchableOpacity
-          style={[styles.button, { backgroundColor: slides[currentIndex].color }]}
-          onPress={handleNext}
-          activeOpacity={0.8}
-        >
-          <Text style={styles.buttonText}>
-            {currentIndex === slides.length - 1 ? "Let's Go!" : 'Next'}
-          </Text>
-          <Ionicons name="arrow-forward" size={20} color="#fff" />
-        </TouchableOpacity>
+        <View style={styles.buttonContainer}>
+          {currentIndex > 0 && (
+            <TouchableOpacity
+              style={styles.backButton}
+              onPress={() => flatListRef.current?.scrollToIndex({ index: currentIndex - 1 })}
+              activeOpacity={0.7}
+            >
+              <Text style={[styles.backButtonText, { color: slides[currentIndex].color }]}>
+                Back
+              </Text>
+            </TouchableOpacity>
+          )}
+
+          <TouchableOpacity
+            style={[
+              styles.button, 
+              { backgroundColor: slides[currentIndex].color },
+              currentIndex === 0 && styles.buttonFullWidth
+            ]}
+            onPress={handleNext}
+            activeOpacity={0.8}
+          >
+            <Text style={styles.buttonText}>
+              {currentIndex === slides.length - 1 ? "Get Started" : 'Continue'}
+            </Text>
+          </TouchableOpacity>
+        </View>
       </View>
     </SafeAreaView>
   );
@@ -166,86 +202,148 @@ export default function WelcomeScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#F8FAFC',
+    backgroundColor: '#FFFFFF',
+  },
+  header: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    paddingHorizontal: 24,
+    paddingTop: 20,
+    paddingBottom: 10,
+  },
+  logoText: {
+    fontSize: 24,
+    fontWeight: '800',
+    color: '#111827',
+    letterSpacing: -0.5,
   },
   skipButton: {
-    position: 'absolute',
-    top: 60,
-    right: 20,
-    zIndex: 10,
     paddingVertical: 8,
-    paddingHorizontal: 16,
-    backgroundColor: '#00000010',
-    borderRadius: 20,
+    paddingHorizontal: 20,
+    backgroundColor: '#F3F4F6',
+    borderRadius: 24,
   },
   skipText: {
     color: '#6B7280',
-    fontSize: 14,
+    fontSize: 15,
     fontWeight: '600',
   },
   slide: {
     width: SCREEN_WIDTH,
-    height: SCREEN_HEIGHT * 0.7,
     alignItems: 'center',
     justifyContent: 'center',
     paddingHorizontal: 32,
   },
-  iconContainer: {
-    width: 180,
-    height: 180,
-    borderRadius: 90,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginBottom: 60,
+  illustrationContainer: {
+    marginBottom: 50,
+    marginTop: 40,
+  },
+  imageWrapper: {
+    width: 250,
+    height: 250,
+    borderRadius: 140,
+    borderWidth: 3,
+    padding: 8,
     shadowColor: '#000',
-    shadowOffset: { width: 0, height: 8 },
+    shadowOffset: { width: 0, height: 12 },
     shadowOpacity: 0.15,
-    shadowRadius: 16,
-    elevation: 5,
+    shadowRadius: 24,
+    elevation: 8,
+    backgroundColor: '#FFFFFF',
+    overflow: 'visible',
+  },
+  illustration: {
+    width: '100%',
+    height: '100%',
+    borderRadius: 132,
+  },
+  decorCircle: {
+    position: 'absolute',
+    borderRadius: 999,
+  },
+  decorCircle1: {
+    width: 100,
+    height: 100,
+    top: -20,
+    right: -30,
+    zIndex: -1,
+  },
+  decorCircle2: {
+    width: 80,
+    height: 80,
+    bottom: -10,
+    left: -25,
+    zIndex: -1,
+  },
+  textContainer: {
+    alignItems: 'center',
+    paddingHorizontal: 16,
   },
   title: {
-    fontSize: 28,
+    fontSize: 32,
     fontWeight: '800',
     color: '#111827',
     textAlign: 'center',
     marginBottom: 16,
+    letterSpacing: -0.5,
   },
   description: {
-    fontSize: 16,
+    fontSize: 17,
     color: '#6B7280',
     textAlign: 'center',
-    lineHeight: 24,
+    lineHeight: 26,
+    maxWidth: 340,
   },
   footer: {
     paddingHorizontal: 24,
     paddingBottom: 40,
-    height: SCREEN_HEIGHT * 0.3,
-    justifyContent: 'space-between',
+    paddingTop: 20,
   },
   pagination: {
     flexDirection: 'row',
     justifyContent: 'center',
     alignItems: 'center',
-    marginBottom: 20,
+    marginBottom: 32,
     height: 30,
   },
   dot: {
-    height: 10,
-    borderRadius: 5,
+    height: 8,
+    borderRadius: 4,
     marginHorizontal: 4,
   },
+  buttonContainer: {
+    flexDirection: 'row',
+    gap: 12,
+    alignItems: 'center',
+  },
+  backButton: {
+    paddingVertical: 18,
+    paddingHorizontal: 24,
+    borderRadius: 16,
+    backgroundColor: '#F3F4F6',
+    minWidth: 100,
+    alignItems: 'center',
+  },
+  backButtonText: {
+    fontSize: 17,
+    fontWeight: '700',
+  },
   button: {
+    flex: 1,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 10,
     paddingVertical: 18,
     borderRadius: 16,
     shadowColor: '#000',
     shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.2,
-    shadowRadius: 10,
-    elevation: 5,
+    shadowOpacity: 0.15,
+    shadowRadius: 12,
+    elevation: 4,
+  },
+  buttonFullWidth: {
+    flex: 1,
   },
   buttonText: {
     fontSize: 18,
@@ -253,4 +351,3 @@ const styles = StyleSheet.create({
     color: '#FFFFFF',
   },
 });
-
